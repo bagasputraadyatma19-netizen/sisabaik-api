@@ -1,56 +1,20 @@
-import express from "express";
-import { penawaran } from "../data/store.js";
-
-const router = express.Router();
-
-router.get("/", (req, res) => {
-  const { q, kategori } = req.query;
-
-  let hasil = [...penawaran];
-
-  if (q) {
-    const kataKunci = q.toLowerCase();
-
-    hasil = hasil.filter((item) => {
-      return (
-        item.nama.toLowerCase().includes(kataKunci) ||
-        item.penyedia.toLowerCase().includes(kataKunci)
-      );
-    });
-  }
-
-  if (kategori) {
-    hasil = hasil.filter((item) => item.kategori === kategori);
-  }
-
-  return res.status(200).json({
-    success: true,
-    data: hasil,
-    meta: {
-      jumlah: hasil.length
-    }
-  });
-});
-
-router.get("/:id", (req, res) => {
-  const id = Number(req.params.id);
-
-  const item = penawaran.find((penawaranItem) => penawaranItem.id === id);
-
-  if (!item) {
-    return res.status(404).json({
-      success: false,
-      error: {
-        code: "OFFER_NOT_FOUND",
-        message: "Penawaran tidak ditemukan."
-      }
-    });
-  }
-
-  return res.status(200).json({
-    success: true,
-    data: item
-  });
-});
-
+import { Router } from "express";
+import * as c from "../controllers/penawaran.js";
+import {
+  wajibLogin,
+  wajibPeran,
+  wajibPenyediaTerverifikasi,
+} from "../middleware/auth.js";
+const router = Router();
+const penyedia = [
+  wajibLogin,
+  wajibPeran("penyedia"),
+  wajibPenyediaTerverifikasi,
+];
+router.get("/", c.daftar);
+router.get("/milik-saya", ...penyedia, c.milikSaya);
+router.get("/:id", c.detail);
+router.post("/", ...penyedia, c.buat);
+router.put("/:id", ...penyedia, c.ubah);
+router.delete("/:id", ...penyedia, c.hapus);
 export default router;
